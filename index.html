@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TERMINAL | SIM Data Lookup</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&display=swap');
+        
+        :root {
+            --hacker-green: #00ff41;
+            --hacker-bg: #0a0a0a;
+            --hacker-glow: rgba(0, 255, 65, 0.2);
+        }
+
+        body {
+            font-family: 'Fira Code', monospace;
+            background-color: var(--hacker-bg);
+            color: var(--hacker-green);
+            overflow-x: hidden;
+        }
+
+        /* Scanline Effect */
+        body::before {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 9999;
+            background-size: 100% 4px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .terminal-border {
+            border: 1px solid var(--hacker-green);
+            box-shadow: 0 0 15px var(--hacker-glow);
+        }
+
+        .terminal-input {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid var(--hacker-green);
+            color: var(--hacker-green);
+            outline: none;
+            width: 100%;
+        }
+
+        .terminal-input::placeholder {
+            color: rgba(0, 255, 65, 0.3);
+        }
+
+        .btn-hacker {
+            background: var(--hacker-green);
+            color: black;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+        }
+
+        .btn-hacker:hover {
+            background: black;
+            color: var(--hacker-green);
+            box-shadow: 0 0 20px var(--hacker-green);
+        }
+
+        .glitch-text {
+            text-shadow: 2px 0 #ff0000, -2px 0 #0000ff;
+            animation: glitch 2s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch {
+            0% { text-shadow: 1px 0 #ff0000, -1px 0 #0000ff; }
+            50% { text-shadow: -2px 0 #ff0000, 2px 0 #0000ff; }
+            100% { text-shadow: 1px 0 #ff0000, -1px 0 #0000ff; }
+        }
+
+        .typing-effect {
+            overflow: hidden;
+            white-space: nowrap;
+            border-right: .15em solid var(--hacker-green);
+            animation: typing 3.5s steps(40, end), blink-caret .75s step-end infinite;
+        }
+
+        @keyframes typing { from { width: 0 } to { width: 100% } }
+        @keyframes blink-caret { from, to { border-color: transparent } 50% { border-color: var(--hacker-green) } }
+
+        /* Loading animation */
+        .matrix-loader {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--hacker-green);
+            border-top: 2px solid transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-6">
+
+    <!-- Terminal Header -->
+    <div class="w-full max-w-2xl mb-8">
+        <div class="flex items-center space-x-2 text-xs opacity-70 mb-2">
+            <span class="text-white">root@localhost:</span>
+            <span class="text-blue-400">~/sim-tracker</span>
+            <span>$ ./init_system</span>
+        </div>
+        <h1 class="text-3xl md:text-5xl font-bold glitch-text uppercase mb-2">DB_BREACH.exe</h1>
+        <div class="flex flex-col space-y-1">
+            <p class="text-white font-mono text-sm">[STATUS: SYSTEM_READY]</p>
+            <p class="text-xs tracking-tighter opacity-80 uppercase">Developed by: <span class="text-white underline">Ramzan Ahsan</span></p>
+        </div>
+    </div>
+
+    <!-- Main Command Center -->
+    <div class="w-full max-w-2xl terminal-border p-6 md:p-10 bg-black/80 relative">
+        <div class="absolute top-0 right-0 p-2 text-[10px] opacity-40">SECURE_CHANNEL_v2.1</div>
+        
+        <div class="space-y-8">
+            <div class="relative">
+                <p class="text-[10px] mb-2 text-white/50">&gt; EXEC_QUERY --TARGET_MSISDN</p>
+                <div class="flex items-center text-2xl">
+                    <span class="mr-3 opacity-50">+92</span>
+                    <input 
+                        type="text" 
+                        id="numberInput" 
+                        placeholder="3015386494" 
+                        class="terminal-input py-2 text-2xl font-bold"
+                        autofocus
+                    >
+                </div>
+            </div>
+
+            <button 
+                onclick="fetchData()" 
+                id="searchBtn"
+                class="w-full btn-hacker py-4 flex items-center justify-center space-x-3 text-lg"
+            >
+                <i class="fas fa-terminal"></i>
+                <span>RUN_EXPLOIT</span>
+            </button>
+        </div>
+
+        <!-- Terminal Status Message -->
+        <div id="statusMessage" class="hidden mt-6 font-mono text-xs border-l-4 border-red-600 pl-4 py-2"></div>
+
+        <!-- Result Console -->
+        <div id="resultsArea" class="hidden mt-10 space-y-6 fade-in">
+            <div id="summaryCards" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Meta Data -->
+            </div>
+            
+            <div class="border-t border-green-900 pt-6">
+                <p class="text-xs mb-4 opacity-50 font-bold tracking-[0.3em]">EXTRACTED_DATA_PACKETS:</p>
+                <div id="dataGrid" class="space-y-6">
+                    <!-- Packets -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Console -->
+        <div id="loading" class="hidden mt-8 flex flex-col items-center space-y-4 py-6 border border-green-500/30">
+            <div class="matrix-loader"></div>
+            <div class="text-center">
+                <p class="text-[10px] animate-pulse">BYPASSING FIREWALL...</p>
+                <p class="text-[10px] animate-pulse delay-75">INJECTING SQL_HOOKS...</p>
+                <p class="text-[10px] animate-pulse delay-150 text-white">DECRYPTING PACKETS...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Command -->
+    <footer class="mt-10 text-center font-mono">
+        <div class="mb-6">
+            <a href="https://chat.whatsapp.com/LoafyPWMGOv88oElxdwOB8" target="_blank" class="inline-flex items-center space-x-3 border border-green-500/50 px-6 py-2 hover:bg-green-500/20 transition-all">
+                <i class="fab fa-whatsapp"></i>
+                <span class="text-xs font-bold uppercase">JOIN_UNDERGROUND_CMD</span>
+            </a>
+        </div>
+        <div class="text-[10px] opacity-40 uppercase space-y-1">
+            <p>Connection: encrypted_tls_v1.3</p>
+            <p>Packet loss: 0%</p>
+            <p>User_ID: Anonymous</p>
+            <p class="text-white mt-4 tracking-widest">Dev: Ramzan Ahsan // 2024</p>
+        </div>
+    </footer>
+
+    <script>
+        async function fetchData() {
+            const input = document.getElementById('numberInput').value.trim();
+            const searchBtn = document.getElementById('searchBtn');
+            const resultsArea = document.getElementById('resultsArea');
+            const loading = document.getElementById('loading');
+            const statusMsg = document.getElementById('statusMessage');
+
+            if (!input) {
+                showStatus('FATAL ERROR: NULL_INPUT_DETECTED', 'text-red-500 bg-red-500/10');
+                return;
+            }
+
+            let formattedNumber = input.replace(/^0/, '').replace(/^92/, '');
+            
+            resultsArea.classList.add('hidden');
+            statusMsg.classList.add('hidden');
+            loading.classList.remove('hidden');
+            searchBtn.disabled = true;
+
+            try {
+                const apiUrl = `https://ramzan-simdata.deno.dev/?number=92${formattedNumber}`;
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+
+                if (data && data.success === true) {
+                    renderResults(data);
+                } else {
+                    showStatus('EXCEPTION: ZERO_RESULTS_RETURNED', 'text-amber-500 bg-amber-500/10');
+                }
+            } catch (error) {
+                showStatus('ERROR: CONNECTION_REFUSED_BY_HOST', 'text-red-500 bg-red-500/10');
+            } finally {
+                loading.classList.add('hidden');
+                searchBtn.disabled = false;
+            }
+        }
+
+        function renderResults(response) {
+            const dataGrid = document.getElementById('dataGrid');
+            const summaryCards = document.getElementById('summaryCards');
+            const resultsArea = document.getElementById('resultsArea');
+            
+            dataGrid.innerHTML = '';
+            summaryCards.innerHTML = `
+                <div class="border border-green-500/30 p-3 bg-green-500/5">
+                    <p class="text-[10px] opacity-50 uppercase">TARGET_ID (CNIC)</p>
+                    <p class="text-white font-bold tracking-tighter">${response.linked_cnic || 'N/A'}</p>
+                </div>
+                <div class="border border-green-500/30 p-3 bg-green-500/5">
+                    <p class="text-[10px] opacity-50 uppercase">SIM_COUNT</p>
+                    <p class="text-white font-bold tracking-tighter">${response.total_sims_found || '0'}</p>
+                </div>
+            `;
+
+            const labels = {
+                'name': 'ID_NAME',
+                'address': 'ID_LOC',
+                'number': 'MSISDN',
+                'operator': 'CARRIER',
+                'date': 'REG_STAMP'
+            };
+
+            const records = response.data || [];
+
+            records.forEach((record, index) => {
+                const card = document.createElement('div');
+                card.className = `p-4 border border-green-500/20 bg-green-500/5 font-mono`;
+                
+                let html = `<div class="flex items-center justify-between mb-3 text-[10px]">
+                    <span class="bg-green-500 text-black px-1 font-bold">DATA_PACKET_${index + 1}</span>
+                    <span class="opacity-30">HEX: 0x${Math.floor(Math.random()*16777215).toString(16)}</span>
+                </div>`;
+                
+                for (const [key, value] of Object.entries(record)) {
+                    if (typeof value === 'object') continue;
+                    
+                    const label = labels[key.toLowerCase()] || key.toUpperCase();
+                    html += `
+                        <div class="flex items-start py-1 border-b border-green-500/10 last:border-0">
+                            <span class="w-24 text-[10px] opacity-40 font-bold">[${label}]</span>
+                            <span class="text-xs break-all">${value || 'NULL'}</span>
+                        </div>
+                    `;
+                }
+                card.innerHTML = html;
+                dataGrid.appendChild(card);
+            });
+
+            resultsArea.classList.remove('hidden');
+        }
+
+        function showStatus(message, classes) {
+            const statusMsg = document.getElementById('statusMessage');
+            statusMsg.className = `mt-6 font-mono text-xs border-l-4 pl-4 py-2 ${classes}`;
+            statusMsg.innerText = message;
+            statusMsg.classList.remove('hidden');
+        }
+
+        document.getElementById('numberInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') fetchData();
+        });
+    </script>
+</body>
+</html>
